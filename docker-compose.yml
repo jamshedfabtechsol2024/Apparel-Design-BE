@@ -1,0 +1,55 @@
+version: '3.7'
+
+services:
+  django:
+    build: .
+    container_name: "CAD_v2-web"
+    command: sh -c "python3 manage.py makemigrations app && python3 manage.py migrate --noinput && python3 manage.py create_superuser && python3 manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+  
+  db:
+    image: postgres:17
+    container_name: "CAD_v2-db"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_DB=${POSTGRES_NAME}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    env_file:
+      - ./.env
+  
+  celery:
+    build: .
+    container_name: "CAD_v2-celery"
+    command: celery -A project worker -l info
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    depends_on:
+      - django
+      - db
+      - redis
+  
+  redis:
+    image: redis:7
+    container_name: "CAD_v2-redis"
+    ports:
+      - "6379:6379"
+    env_file:
+      - .env
+    
+volumes:
+  postgres_data:
+    
